@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management</title>
+  <!-- Font Awesome for the edit and trash icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f4f4;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 20px;
+      border: 1px solid #ccc;
+    }
+
+    h1 { margin-top: 0; }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    .btn {
+      background: green;
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: darkgreen; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th { background: #ddd; }
+
+    .action-btn {
+      background: green;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      cursor: pointer;
+      margin-right: 4px;
+    }
+
+    .action-btn:hover { background: darkgreen; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Student Management</h1>
+
+    <input type="number" id="studentId" placeholder="Student ID">
+    <input type="text" id="studentName" placeholder="Student Name">
+    <input type="number" id="studentAge" placeholder="Student Age">
+    <select id="studentGender">
+      <option value="">Select Gender</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+    </select>
+
+    <button class="btn" id="submitBtn" onclick="saveStudent()">Add Student</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="studentTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // ===== Data: array of student objects =====
+    let students = [
+      { id: 1, name: "sok", age: 20, gender: "Male" },
+      { id: 2, name: "maly", age: 25, gender: "Female" }
+    ];
+
+    // Index of the student being edited (-1 means we are adding, not editing)
+    let editIndex = -1;
+
+    // Get form elements
+    const idInput = document.getElementById("studentId");
+    const nameInput = document.getElementById("studentName");
+    const ageInput = document.getElementById("studentAge");
+    const genderInput = document.getElementById("studentGender");
+    const submitBtn = document.getElementById("submitBtn");
+    const table = document.getElementById("studentTable");
+
+    // ===== 1. Load data from array to table =====
+    function displayStudents() {
+      table.innerHTML = "";
+
+      students.forEach(function (student, index) {
+        table.innerHTML += `
+          <tr>
+            <td>${student.id}</td>
+            <td>${student.name}</td>
+            <td>${student.age}</td>
+            <td>${student.gender}</td>
+            <td>
+              <button class="action-btn" onclick="editStudent(${index})">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button class="action-btn" onclick="deleteStudent(${index})">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // ===== 2 & 4. Add a new student OR update an existing one =====
+    function saveStudent() {
+      const id = parseInt(idInput.value);
+      const name = nameInput.value.trim();
+      const age = parseInt(ageInput.value);
+      const gender = genderInput.value;
+
+      // Check that every field is filled
+      if (!id || !name || !age || !gender) {
+        alert("Please fill in all fields.");
+        return;
+      }
+
+      if (editIndex === -1) {
+        // ----- 2. Add -----
+        // Make sure the ID is not already used
+        const exists = students.some(s => s.id === id);
+        if (exists) {
+          alert("This Student ID already exists.");
+          return;
+        }
+        students.push({ id: id, name: name, age: age, gender: gender });
+      } else {
+        // ----- 4. Update -----
+        students[editIndex] = { id: id, name: name, age: age, gender: gender };
+        editIndex = -1;
+        submitBtn.textContent = "Add Student";
+        idInput.disabled = false;
+      }
+
+      clearForm();
+      displayStudents();
+    }
+
+    // ===== 3. Edit: put the student's data back into the form =====
+    function editStudent(index) {
+      const student = students[index];
+
+      idInput.value = student.id;
+      nameInput.value = student.name;
+      ageInput.value = student.age;
+      genderInput.value = student.gender;
+
+      idInput.disabled = true;           // ID should not change while editing
+      editIndex = index;
+      submitBtn.textContent = "Update Student";
+    }
+
+    // ===== 5. Delete =====
+    function deleteStudent(index) {
+      if (confirm("Are you sure you want to delete " + students[index].name + "?")) {
+        students.splice(index, 1);
+
+        // If we deleted the student being edited, reset the form
+        if (editIndex === index) {
+          editIndex = -1;
+          submitBtn.textContent = "Add Student";
+          idInput.disabled = false;
+          clearForm();
+        }
+
+        displayStudents();
+      }
+    }
+
+    // Clear all inputs
+    function clearForm() {
+      idInput.value = "";
+      nameInput.value = "";
+      ageInput.value = "";
+      genderInput.value = "";
+    }
+
+    // Show the starting data when the page loads
+    displayStudents();
+  </script>
+
+</body>
+</html>
